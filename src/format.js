@@ -2,3 +2,14 @@
 export function kucukHarf(metin) {
   return metin.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
 }
+
+// Büyük sayıyı kısaltır: 950 → "950", 12400 → "12,4 B", 1250000 → "1,25 Mn"
+export function kisalt(sayi) {
+  if (sayi >= 1000000) {
+    return (sayi / 1000000).toFixed(2).replace('.', ',') + ' Mn';
+  }
+  if (sayi >= 1000) {
+    return (sayi / 1000).toFixed(1).replace('.', ',') + ' B';
+  }
+  return String(sayi);
+}
