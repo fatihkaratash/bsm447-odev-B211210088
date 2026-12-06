@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import { gundemiGetir, ISTEK_BASLIGI } from '../api';
-import { kisalt } from '../format';
+import { aramaIcin, kisalt } from '../format';
 
 // Altın, gümüş, bronz
 const ROZET_RENKLERI = ['#d4a017', '#9aa0a6', '#b87333'];
@@ -11,6 +11,7 @@ export default function ListScreen({ navigation }) {
   const [makaleler, setMakaleler] = useState([]);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState(null);
+  const [arama, setArama] = useState('');
 
   async function yukle() {
     setYukleniyor(true);
@@ -58,39 +59,54 @@ export default function ListScreen({ navigation }) {
     }
   }
 
+  // Arama büyük/küçük harfe duyarsız: iki taraf da küçük harfe çevrilir (boş arama hepsini gösterir)
+  const aranan = aramaIcin(arama.trim());
+  const gorunen = makaleler.filter((m) => aramaIcin(m.titles.normalized).includes(aranan));
+
   return (
-    <FlatList
-      style={styles.list}
-      data={makaleler}
-      keyExtractor={(item) => String(item.pageid)}
-      renderItem={({ item }) => (
-        <Pressable style={styles.row} onPress={() => navigation.navigate('Detay', { article: item })}>
-          {/* Listenin ilk 3 makalesi altın, gümüş, bronz rozetle gösterilir */}
-          {makaleler.indexOf(item) < 3 ? (
-            <View style={[styles.rozet, { backgroundColor: ROZET_RENKLERI[makaleler.indexOf(item)] }]}>
-              <Text style={styles.rozetText}>{item.rank}</Text>
+    <View style={styles.list}>
+      <TextInput
+        style={styles.search}
+        placeholder="Makale ara…"
+        value={arama}
+        onChangeText={setArama}
+        returnKeyType="search"
+        autoCorrect={false}
+        autoCapitalize="none"
+      />
+      <FlatList
+        data={gorunen}
+        keyboardShouldPersistTaps="handled"
+        keyExtractor={(item) => String(item.pageid)}
+        renderItem={({ item }) => (
+          <Pressable style={styles.row} onPress={() => navigation.navigate('Detay', { article: item })}>
+            {/* Listenin ilk 3 makalesi altın, gümüş, bronz rozetle gösterilir */}
+            {makaleler.indexOf(item) < 3 ? (
+              <View style={[styles.rozet, { backgroundColor: ROZET_RENKLERI[makaleler.indexOf(item)] }]}>
+                <Text style={styles.rozetText}>{item.rank}</Text>
+              </View>
+            ) : (
+              <Text style={styles.rank}>{item.rank}</Text>
+            )}
+            {item.thumbnail ? (
+              <Image source={{ uri: item.thumbnail.source, headers: ISTEK_BASLIGI }} style={styles.image} />
+            ) : (
+              <View style={[styles.image, styles.placeholder]}>
+                <Text style={styles.placeholderText}>{item.titles.normalized[0]}</Text>
+              </View>
+            )}
+            <View style={styles.content}>
+              <Text style={styles.title}>{item.titles.normalized}</Text>
+              <View style={styles.barBack}>
+                <View style={[styles.bar, { width: `${(item.views / enYuksek) * 100}%` }]} />
+              </View>
+              <Text style={styles.views}>{kisalt(item.views)} görüntülenme</Text>
             </View>
-          ) : (
-            <Text style={styles.rank}>{item.rank}</Text>
-          )}
-          {item.thumbnail ? (
-            <Image source={{ uri: item.thumbnail.source, headers: ISTEK_BASLIGI }} style={styles.image} />
-          ) : (
-            <View style={[styles.image, styles.placeholder]}>
-              <Text style={styles.placeholderText}>{item.titles.normalized[0]}</Text>
-            </View>
-          )}
-          <View style={styles.content}>
-            <Text style={styles.title}>{item.titles.normalized}</Text>
-            <View style={styles.barBack}>
-              <View style={[styles.bar, { width: `${(item.views / enYuksek) * 100}%` }]} />
-            </View>
-            <Text style={styles.views}>{kisalt(item.views)} görüntülenme</Text>
-          </View>
-        </Pressable>
-      )}
-      ListEmptyComponent={<Text style={styles.info}>Kayıt yok</Text>}
-    />
+          </Pressable>
+        )}
+        ListEmptyComponent={<Text style={styles.info}>Kayıt yok</Text>}
+      />
+    </View>
   );
 }
 
@@ -120,7 +136,17 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   list: {
+    flex: 1,
     backgroundColor: '#fff',
+  },
+  search: {
+    margin: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 16,
+    borderWidth: 1,
+    borderColor: '#a2a9b1',
+    borderRadius: 4,
   },
   row: {
     flexDirection: 'row',
