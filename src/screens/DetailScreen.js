@@ -1,11 +1,34 @@
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { Image } from 'expo-image';
 import { kisalt } from '../format';
 import { ISTEK_BASLIGI } from '../api';
+import { kaydet, kayitliMi, sil } from '../db';
 
 export default function DetailScreen({ route }) {
   // Seçilen kayıt navigasyon parametresiyle gelir
   const { article } = route.params;
+  // null: henüz bilinmiyor, true/false: kayıtlı mı
+  const [kayitli, setKayitli] = useState(null);
+
+  // Ekran açılınca bu makale daha önce kaydedilmiş mi diye bak
+  useEffect(() => {
+    kayitliMi(article.pageid).then(setKayitli).catch(() => setKayitli(false));
+  }, [article.pageid]);
+
+  async function kaydetVeyaCikar() {
+    try {
+      if (kayitli) {
+        await sil(article.pageid);
+        setKayitli(false);
+      } else {
+        await kaydet(article);
+        setKayitli(true);
+      }
+    } catch {
+      // Veritabanına yazılamazsa düğme eski hâlinde kalır
+    }
+  }
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -22,8 +45,14 @@ export default function DetailScreen({ route }) {
 
       <Text style={styles.extract}>{article.extract}</Text>
 
-      <Pressable style={styles.button} onPress={() => Linking.openURL(article.content_urls.mobile.page).catch(() => {})}>
-        <Text style={styles.buttonText}>Vikipedi'de aç</Text>
+      <Pressable style={styles.button} onPress={kaydetVeyaCikar} disabled={kayitli === null}>
+        <Text style={styles.buttonText}>
+          {kayitli === null ? '…' : kayitli ? 'Kaydedilenlerden çıkar' : 'Kaydet'}
+        </Text>
+      </Pressable>
+
+      <Pressable style={styles.buttonOutline} onPress={() => Linking.openURL(article.content_urls.mobile.page).catch(() => {})}>
+        <Text style={styles.buttonOutlineText}>Vikipedi'de aç</Text>
       </Pressable>
     </ScrollView>
   );
@@ -75,6 +104,19 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  buttonOutline: {
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: '#3366cc',
+    paddingVertical: 12,
+    borderRadius: 4,
+    alignItems: 'center',
+  },
+  buttonOutlineText: {
+    color: '#3366cc',
     fontWeight: 'bold',
     fontSize: 16,
   },
