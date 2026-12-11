@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import { gundemiGetir, ISTEK_BASLIGI } from '../api';
-import { aramaIcin, kisalt } from '../format';
+import { aramaIcin, kisalt, kucukHarf } from '../format';
+import { aramaEkle, sonAramalariGetir } from '../db';
 
 // Altın, gümüş, bronz
 const ROZET_RENKLERI = ['#d4a017', '#9aa0a6', '#b87333'];
@@ -12,6 +13,7 @@ export default function ListScreen({ navigation }) {
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState(null);
   const [arama, setArama] = useState('');
+  const [sonAramalar, setSonAramalar] = useState([]);
 
   async function yukle() {
     setYukleniyor(true);
@@ -26,9 +28,22 @@ export default function ListScreen({ navigation }) {
     }
   }
 
-  // Ekran ilk açıldığında veriyi bir kez çek
+  // Klavyede "Ara"ya basınca arama son aramalara eklenir ("Iran" ve "iran" aynı çip olsun diye küçük harfle)
+  async function aramayiKaydet() {
+    const metin = kucukHarf(arama.trim());
+    if (!metin) return;
+    try {
+      await aramaEkle(metin);
+      setSonAramalar(await sonAramalariGetir());
+    } catch {
+      // Kaydedilemezse arama yine çalışır, sadece çip eklenmez
+    }
+  }
+
+  // Ekran ilk açıldığında veriyi bir kez çek, son aramaları veritabanından oku
   useEffect(() => {
     yukle();
+    sonAramalariGetir().then(setSonAramalar).catch(() => {});
   }, []);
 
   if (yukleniyor) {
@@ -68,7 +83,17 @@ export default function ListScreen({ navigation }) {
         returnKeyType="search"
         autoCorrect={false}
         autoCapitalize="none"
+        onSubmitEditing={aramayiKaydet}
       />
+      {sonAramalar.length > 0 && (
+        <View style={styles.chips}>
+          {sonAramalar.map((metin) => (
+            <Pressable key={metin} style={styles.chip} onPress={() => setArama(metin)}>
+              <Text style={styles.chipText}>{metin}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <FlatList
         data={gorunen}
         keyboardShouldPersistTaps="handled"
@@ -133,6 +158,24 @@ const styles = StyleSheet.create({
   list: {
     flex: 1,
     backgroundColor: '#fff',
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 12,
+    paddingBottom: 8,
+  },
+  chip: {
+    marginRight: 8,
+    marginBottom: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: '#eaf3ff',
+  },
+  chipText: {
+    fontSize: 14,
+    color: '#3366cc',
   },
   search: {
     margin: 12,
