@@ -12,7 +12,7 @@
     "android": {
       "package": "com.fatihkaratash.vikigundem",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#3366cc",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -25,6 +25,12 @@
       "expo-font",
       "expo-sqlite",
       "expo-image"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "f5beaa51-a4d2-40cb-ac7f-b98fabf69aea"
+      }
+    },
+    "owner": "fkaratash"
   }
 }
